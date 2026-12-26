@@ -1,0 +1,1 @@
+LAMP_SECRET=type-a-long-random-text-here # At least 24 characters. It encrypts your keys, and it is also your setup code. Save it.

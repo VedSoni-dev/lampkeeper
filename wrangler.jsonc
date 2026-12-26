@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Everything here works on the Workers Free plan. No cron triggers: the agent wakes on Durable Object alarms.
+  "name": "lampkeeper",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-20",
+  "build": { "command": "node scripts/embed-ui.mjs", "watch_dir": ["ui", "src"] },
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "durable_objects": { "bindings": [
+    { "name": "KEEPER", "class_name": "Keeper" },
+    { "name": "DOOR", "class_name": "Door" }
+  ] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Keeper", "Door"] }],
+  "ai": { "binding": "AI" }
+}

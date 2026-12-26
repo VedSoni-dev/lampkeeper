@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The same agent with a private Linux computer. Needs the Workers Paid plan ($5 a month, plus use). Not tested: see README.
+  "name": "lampkeeper",
+  "main": "src/index.computer.ts",
+  "compatibility_date": "2026-12-20",
+  "build": { "command": "node scripts/embed-ui.mjs", "watch_dir": ["ui", "src"] },
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "durable_objects": { "bindings": [
+    { "name": "KEEPER", "class_name": "Keeper" },
+    { "name": "DOOR", "class_name": "Door" },
+    { "name": "COMPUTER", "class_name": "Computer" }
+  ] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Keeper", "Door"] }, { "tag": "v2", "new_sqlite_classes": ["Computer"] }],
+  "containers": [{ "class_name": "Computer", "scheduling_policy": "durable_object" }],
+  "ai": { "binding": "AI" }
+}

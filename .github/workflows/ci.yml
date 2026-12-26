@@ -1,0 +1,20 @@
+name: ci
+on: { push: { branches: [main] }, pull_request: {} }
+permissions: { contents: read }
+jobs:
+  test:
+    strategy: { fail-fast: false, matrix: { os: [windows-latest, macos-latest, ubuntu-latest] } }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - name: The setup command, without sending anything
+        run: npm run setup -- --dry-run
+      - name: The setup command the way people run it, from a package
+        run: |
+          npm pack
+          npx -y ./lampkeeper-1.0.0.tgz setup --dry-run

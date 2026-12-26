@@ -1,0 +1,44 @@
+{
+  "name": "lampkeeper",
+  "version": "1.0.0",
+  "description": "Your own always-on agent, in your own free Cloudflare account.",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/VedSoni-dev/lampkeeper.git"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "lampkeeper": "scripts/cli.mjs"
+  },
+  "files": [
+    "src",
+    "ui",
+    "scripts",
+    "wrangler.jsonc",
+    "wrangler.computer.jsonc"
+  ],
+  "scripts": {
+    "setup": "node scripts/cli.mjs setup",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "deploy:computer": "wrangler deploy -c wrangler.computer.jsonc",
+    "embed": "node scripts/embed-ui.mjs",
+    "check": "node scripts/embed-ui.mjs && tsc -p .",
+    "test": "node scripts/embed-ui.mjs && vitest run && node --test test/scripts.test.mjs"
+  },
+  "dependencies": {
+    "croner": "^11.2.1",
+    "ical.js": "^2.2.1",
+    "wrangler": "^4.177.0"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.13.2",
+    "@cloudflare/workers-types": "^5.20261223.1",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}
