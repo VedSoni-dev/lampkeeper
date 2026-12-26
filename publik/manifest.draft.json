@@ -1,0 +1,21 @@
+{
+  "name": "Lampkeeper",
+  "summary": "Your own always-on agent, in your own free Cloudflare account.",
+  "about": "Lampkeeper is a personal agent that keeps working when you are away. You tell it what to look after. It wakes up by itself, checks things, does work and writes to you when something matters. Before it sends, posts, buys or deletes anything, it asks you.\n\n## What you can do\n- Get told when a page, a price or a plan you care about changes\n- Schedule work by asking: \"Every weekday at 8, tell me what needs me today\"\n- Hand over longer work, such as a comparison or a draft, and open the finished file\n- See every step it took, and say yes or no before anything leaves\n- Set quiet hours and a daily limit, or pause it\n\n## How to set it up\n1. Press the button on this page and copy the setup command\n2. Run it on your Mac or Windows PC, and sign in to your free Cloudflare account when it asks\n3. Open the link it gives you and choose a passphrase\n4. Sign in with publik\n5. Tell it what to look after",
+  "category": "Productivity",
+  "alternativeTo": "ChatGPT dots",
+  "alternativeToLogoPath": null,
+  "license": "MIT",
+  "repo": "VedSoni-dev/lampkeeper",
+  "outputType": "TO CONFIRM: use what POST /api/submit/derive returns. Not hosted_web: there is no single address, each person runs their own copy",
+  "platforms": ["macos", "windows", "linux"],
+  "run": { "install": "npm install", "run": "npm run setup", "build": "npm run check" },
+  "publikApi": {
+    "enabled": true,
+    "products": ["ai.chat", "search"],
+    "creditReason": {
+      "why": "Lampkeeper works through the day without being asked. Each step it takes runs on a paid AI model, and each web search has a small price.",
+      "features": ["Rounds that look for ways to help", "Scheduled checks and reminders", "Background reports and drafts", "Answers in the conversation", "Web search"]
+    }
+  }
+}

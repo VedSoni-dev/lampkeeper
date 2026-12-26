@@ -107,7 +107,7 @@ function Talk({ s, load, show, go }) {
   let prev = "";
   return html`<div class="talk-main">
     <header class="phone-head"><${Lamp} s=${26} on=${!s.settings.paused}/><div><b>${status(s)[0]}</b><span>${status(s)[1]}</span></div></header>
-    <div class="stream" role="log" aria-live="polite">
+    <div class=${`stream ${s.notice || s.brainProblem ? "low" : ""}`} role="log" aria-live="polite">
       ${!s.messages.length && html`<div class="empty"><h1>${s.settings.name ? `Hello, ${s.settings.name.split(" ")[0]}.` : "Hello."}</h1><p>Ask for something, or leave it to look around. ${s.nextRound ? `The next round is at ${clock(s.nextRound)}.` : ""}</p>
         <div class="starts">${["What should I know before Monday?", "Every weekday at 8, tell me what changed on a page I follow", "Compare three options for me and write it up"].map((t) => html`<button class="btn" onClick=${() => { setText(t); box.current.focus(); }}>${t}</button>`)}</div></div>`}
       ${s.messages.map((m) => { const d = dayName(m.ts), head = d !== prev; prev = d; return html`${head && html`<div class="day">${d}</div>`}<article key=${m.id} class=${`msg ${m.who}`}>${m.who === "agent" && FROM[m.kind] && html`<div class="cap">${FROM[m.kind]}, ${clock(m.ts)}</div>`}
