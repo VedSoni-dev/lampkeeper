@@ -77,10 +77,10 @@ Claude plans cannot be used: [Anthropic does not allow it](https://code.claude.c
 
 | | |
 |---|---|
-| 65 automated tests in Cloudflare's own runtime | Schedules and daylight saving, waking, approvals, isolation, limits, pause, quiet hours, provider choice, tricks in web pages |
+| 66 automated tests in Cloudflare's own runtime | Schedules and daylight saving, waking, approvals, isolation, limits, pause, quiet hours, provider choice, tricks in web pages |
 | By hand, with real models | Waking by itself, a round, a timed reminder, a background report, an approved request, web search, a calendar, an MCP app, publik, Workers AI |
 | Windows | Not yet. A Windows job for GitHub Actions is ready (install, all tests, a dry run of the setup command) but has not run. Nobody has used it on a Windows PC |
-| A real Cloudflare deploy | Not yet. Everything above ran locally in Cloudflare's own runtime. The setup command has only been run with `--dry-run` |
+| A real Cloudflare deploy | Once, from a Mac, onto a free account with `npm run setup`. The page and its API answered every one of 75 checks. A new address can show errors for the first minute. The agent has not yet run there for days at a time |
 | Not tested with a real account | ChatGPT plan, OpenAI, Gemini and OpenRouter keys, notifications on a phone, the Linux computer. The Claude and OpenAI Responses formats were checked against a compatible server |
 
 It has no Slack, Teams, voice or email, and it reads web pages as text, so pages that need JavaScript or a sign-in do not work.

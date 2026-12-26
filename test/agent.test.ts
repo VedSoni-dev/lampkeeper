@@ -1,7 +1,8 @@
+import { runInDurableObject } from "cloudflare:test";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BrainError } from "../src/brains";
-import { setupCode } from "../src/vault";
-import { E, SITE, agent, call, talk, world } from "./help";
+import { randomId, setupCode } from "../src/vault";
+import { E, SITE, agent, call, publikSays, signedIn, talk, world } from "./help";
 afterEach(() => vi.unstubAllGlobals());
 const POST: [string, object] = ["send_web_request", { method: "POST", url: "https://shop.example/order", body: "{\"n\":1}" }];
 
@@ -116,6 +117,16 @@ describe("apps", () => {
   });
 });
 
+describe("sign in with publik", () => {
+  it("nothing opens and nothing runs before the sign-in; it opens right after", async () => {
+    const id = randomId(12), stub = E.KEEPER.getByName(id), epoch = await stub.born({ id, name: "Ada", owner: false, timezone: "America/Chicago" }), w = world("Hi.");
+    const api = async (action: string, p: object = {}) => { const r = await stub.api(epoch, action, p); return { http: r.status, ...JSON.parse(r.body) }; };
+    publikSays(w, false); const shut = await api("state"); expect(shut.gate.embed).toBe("https://publikhq.com/embed/claim/abc"); expect(shut.messages).toBeUndefined(); expect(JSON.stringify(shut)).not.toContain("pk_test_key");
+    const said = await api("say", { text: "Hello" }); expect(said.http).not.toBe(200); expect(said.error).toMatch(/Sign in with publik/); expect(w.asked).toEqual([]);
+    publikSays(w, true); await (runInDurableObject as any)(stub, (k: any) => { k.put("publik", { ok: false, at: 0 }); }); const open = await api("state"); expect(open.gate).toBeUndefined(); expect(open.messages).toEqual([]);
+  });
+});
+
 describe("people", () => {
   const ip = { "cf-connecting-ip": "1.2.3.4" }; const cookieOf = (r: Response) => r.headers.get("set-cookie")!.split(";")[0]!;
   it("setup, sign-in, invitations and complete separation", async () => {
@@ -124,7 +135,7 @@ describe("people", () => {
     const r = await call("/api/door", { action: "claim", code: await setupCode(E.LAMP_SECRET!), name: "Ada", pass: "long enough pass", timezone: "Europe/Paris" }, "", ip); expect(r.status).toBe(200); expect(r.headers.get("set-cookie")).toMatch(/^__Host-lamp=.*HttpOnly; SameSite=Strict.*Secure/); const ada = cookieOf(r);
     expect((await call("/api/door", { action: "claim", code: await setupCode(E.LAMP_SECRET!), name: "Eve", pass: "long enough pass" }, "", ip)).status).toBe(403);
     const { link } = await (await call("/api/people", { action: "invite" }, ada)).json<any>(), token = link.split("#join=")[1]; const j = await call("/api/door", { action: "join", token, name: "Bob", pass: "another long pass" }, "", ip), bob = cookieOf(j); expect((await call("/api/door", { action: "join", token, name: "Eve", pass: "another long pass" }, "", ip)).status).toBe(403);
-    world(); const act = (c: string, b: object) => call("/api/do", b, c), see = async (c: string) => (await call("/api/state", undefined, c)).json<any>();
+    world(); for (const c of [ada, bob]) await signedIn(c.split("=")[1]!.split(".")[0]!); const act = (c: string, b: object) => call("/api/do", b, c), see = async (c: string) => (await call("/api/state", undefined, c)).json<any>();
     await act(ada, { action: "add_memory", text: "Ada's private fact" }); await act(ada, { action: "key", provider: "openai", key: "sk-ada-secret" }); await act(ada, { action: "add_schedule", name: "S", instruction: "I", cron: "0 8 * * *" });
     const A = await see(ada), B = await see(bob); expect(A.memories).toHaveLength(1); expect(A.settings.timezone).toBe("Europe/Paris"); expect(B.memories).toEqual([]); expect(B.schedules).toEqual([]); expect(B.brain).toBeNull(); expect(JSON.stringify(A) + JSON.stringify(B)).not.toContain("sk-ada-secret");
     await act(bob, { action: "delete_memory", id: A.memories[0].id }); await act(bob, { action: "delete_schedule", id: A.schedules[0].id }); expect((await see(ada)).memories).toHaveLength(1); expect((await see(ada)).schedules).toHaveLength(1); expect((await call("/api/people", { action: "invite" }, bob)).status).toBe(403);

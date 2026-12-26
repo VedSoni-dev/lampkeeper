@@ -31,12 +31,23 @@ export function world(...moves: Move[]): World {
   return w;
 }
 
+/** publik's side of the sign-in. `claimed` false: the person has not signed in yet. */
+export const publikSays = (w: World, claimed: boolean) => {
+  w.pages["https://publikhq.com/api/v1/installs"] = () => Response.json({ key: "pk_test_key" }, { status: 201 });
+  w.pages["https://publikhq.com/api/v1/wallet"] = () => Response.json({ claim_state: claimed ? "claimed" : "anonymous", embed_url: "https://publikhq.com/embed/claim/abc" });
+  w.pages["https://publikhq.com/api/v1/telemetry"] = () => Response.json({});
+};
+
+/** Marks one person's agent as signed in with publik. */
+export const signedIn = (id: string): Promise<void> => (runInDurableObject as any)(E.KEEPER.getByName(id), (k: any) => { k.put("publik", { ok: true, at: Date.now() }); });
+
 /** A ready agent that uses an OpenAI-compatible server. */
 export async function agent(more: object = {}) {
   const id = randomId(12), stub = E.KEEPER.getByName(id);
   const epoch = await stub.born({ id, name: "Ada", owner: false, timezone: "America/Chicago" });
   const raw = async (action: string, p: object = {}) => { const r = await stub.api(epoch, action, p); return { ...JSON.parse(r.body), http: r.status }; };
   const act = async (action: string, p: object = {}) => { const r = await raw(action, p); if (r.http !== 200) throw new Error(r.error); return r; };
+  await signedIn(id);
   await act("settings", { quiet: { on: false, from: "22:00", to: "07:00" }, ...more });
   await act("key", { provider: "custom", key: "sk-secret-value", model: "test-model", baseUrl: "https://ai.example/v1" });
   const ring = () => runDurableObjectAlarm(stub);
