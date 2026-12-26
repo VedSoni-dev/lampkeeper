@@ -24,7 +24,7 @@ function App() {
   useEffect(() => { const q = new URLSearchParams(location.search); if (inside && q.get("connected") === "openrouter" && q.get("code")) { history.replaceState(null, "", "/#settings"); api("/api/do", { action: "openrouter_finish", code: q.get("code") }).then(load, setBad); } }, [inside]);
 
   if (bad?.setup) return html`<${Front} title="Almost there"><p>${bad.message}</p><//>`;
-  if (door) return html`<${Door} door=${door} done=${load}/>`;
+  if (door || (s && /#reset=/.test(location.hash))) return html`<${Door} door=${door ?? { claimed: true }} done=${load}/>`;
   if (!s) return html`<div class="front"><${Lamp} s=${56} on=${false}/>${bad && html`<p>${bad.message}</p><button class="btn" onClick=${load}>Try again</button>`}</div>`;
   if (s.gate) return html`<${Gate} gate=${s.gate} again=${load}/>`;
   if (!s.settings.ready) return html`<${Welcome} s=${s} load=${load}/>`;
@@ -61,17 +61,18 @@ function Pulse({ s, load }) {
 // ---------- first visit ----------
 const Front = ({ title, children }) => html`<div class="front"><div class="front-card"><${Lamp} s=${52}/><h1>${title}</h1>${children}</div></div>`;
 function Door({ door, done }) {
-  const join = /#join=([\w-]+)/.exec(location.hash)?.[1], code = /#setup=([\w-]+)/.exec(location.hash)?.[1], claim = !door.claimed, make = claim || join;
-  const [f, setF] = useState({ code: code ?? "" }), [err, setErr] = useState(""), [busy, setBusy] = useState(false), on = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
-  const send = async (e) => { e.preventDefault(); setBusy(true); setErr(""); try { await api("/api/door", { action: claim ? "claim" : join ? "join" : "login", token: join, timezone: TZ, ...f }); history.replaceState(null, "", "/"); await done(); } catch (x) { setErr(x.message); } setBusy(false); };
-  return html`<${Front} title=${claim ? "This one is yours" : join ? "You are invited" : "Welcome back"}>
-    <p>${claim ? "Lampkeeper is running in your own Cloudflare account. Choose how you sign in." : join ? "You get your own private agent here. Nobody else can see it from the app." : "Sign in to your agent."}</p>
+  const join = /#join=([\w-]+)/.exec(location.hash)?.[1], code = /#setup=([\w-]+)/.exec(location.hash)?.[1], reset = /#reset=([\w-]+)/.exec(location.hash)?.[1], claim = !door.claimed, make = claim || join || reset;
+  const [f, setF] = useState({ code: code ?? reset ?? "" }), [err, setErr] = useState(""), [busy, setBusy] = useState(false), on = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
+  const send = async (e) => { e.preventDefault(); setBusy(true); setErr(""); try { await api("/api/door", { action: claim ? "claim" : reset ? "reset" : join ? "join" : "login", token: join, timezone: TZ, ...f }); history.replaceState(null, "", "/"); await done(); } catch (x) { setErr(x.message); } setBusy(false); };
+  return html`<${Front} title=${claim ? "This one is yours" : reset ? "Choose a new passphrase" : join ? "You are invited" : "Welcome back"}>
+    <p>${claim ? "Lampkeeper is running in your own Cloudflare account. Choose how you sign in." : reset ? "Every device that was signed in is signed out." : join ? "You get your own private agent here. Nobody else can see it from the app." : "Sign in to your agent."}</p>
     <form onSubmit=${send}>
       ${claim && !code && html`<label>Setup code<input required autocomplete="off" value=${f.code} onInput=${on("code")}/></label>`}
-      ${(make || door.many) && html`<label>Your name<input required autocomplete="username" maxlength="60" value=${f.name ?? ""} onInput=${on("name")}/></label>`}
+      ${(claim || join || (door.many && !reset)) && html`<label>Your name<input required autocomplete="username" maxlength="60" value=${f.name ?? ""} onInput=${on("name")}/></label>`}
       <label>Passphrase<input required type="password" minlength=${make ? 10 : undefined} autocomplete=${make ? "new-password" : "current-password"} value=${f.pass ?? ""} onInput=${on("pass")}/></label>
       ${make && html`<p class="dim small">At least 10 characters. It cannot be reset by email, so save it in your password manager.</p>`}
       ${err && html`<p class="err" role="alert">${err}</p>`}<button class="btn main wide" disabled=${busy}>${make ? "Continue" : "Sign in"}</button>
+      ${!make && html`<details class="small dim"><summary>Forgot it?</summary><p>On the computer where you installed Lampkeeper, run the setup command again with the word passphrase after it. You sign in to Cloudflare and choose a new one. Invited people can ask the owner for a new invitation.</p></details>`}
     </form><//>`;
 }
 export function publikFrame(embedUrl) {

@@ -3,6 +3,8 @@ export interface Env {
   DOOR: DurableObjectNamespace<import("./door").Door>;
   /** One random secret for this installation. Encrypts keys and signs sessions. */
   LAMP_SECRET?: string;
+  /** Set for a moment by `lampkeeper passphrase`: lets the owner choose a new passphrase once. */
+  RESET_CODE?: string;
   /** Optional: a publik key set by the person who runs this copy. Only the owner's agent uses it. */
   PUBLIK_API_KEY?: string;
   AI?: { run(model: string, input: unknown): Promise<any> };

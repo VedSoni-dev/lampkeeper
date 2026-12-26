@@ -23,6 +23,7 @@
   ],
   "scripts": {
     "setup": "node scripts/cli.mjs setup",
+    "passphrase": "node scripts/cli.mjs passphrase",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "deploy:computer": "wrangler deploy -c wrangler.computer.jsonc",

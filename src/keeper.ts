@@ -100,6 +100,7 @@ export class Keeper extends DurableObject<Env> {
   /** The person was removed: every session ends and everything stops. The data stays until they or the owner erase it. */
   async close() { this.put("epoch", (this.kv<number>("epoch") ?? 0) + 1); this.put("settings", { ...this.settings, paused: true }); await this.ctx.storage.deleteAlarm(); this.kick(); }
 
+  async signOutAll() { this.put("epoch", (this.kv<number>("epoch") ?? 0) + 1); this.kick(); }
   private kick() { for (const w of this.ctx.getWebSockets()) w.close(4001, "signed out"); }
   async fetch(req: Request): Promise<Response> {
     if (Number(req.headers.get("x-lamp-epoch")) !== this.kv<number>("epoch")) return new Response(null, { status: 401 });
@@ -221,7 +222,7 @@ export class Keeper extends DurableObject<Env> {
       case "push_on": { const u = new URL(text(p.endpoint, 1000, "The device")); if (u.protocol !== "https:") return no("Not a push address."); checkUrl(u.href); this.sql("INSERT OR IGNORE INTO devices VALUES (?, ?)", u.href, Date.now()); return ok(); }
       case "push_off": this.sql("DELETE FROM devices WHERE endpoint = ?", String(p.endpoint)); return ok();
       case "latest": return ok(this.kv("latest") ?? { title: "Lampkeeper", body: "Something is new." });
-      case "sign_out_everywhere": this.put("epoch", this.kv<number>("epoch")! + 1); this.kick(); return ok();
+      case "sign_out_everywhere": await this.signOutAll(); return ok();
       case "erase": {
         if (p.sure !== "erase") return no("Not confirmed.");
         this.db(() => { for (const t of ["messages", "runs", "turns", "approvals", "started", "schedules", "ideas", "memories", "files", "urls", "log", "apps", "calendars", "rules", "devices", "secrets"]) this.sql(`DELETE FROM ${t}`);

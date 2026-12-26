@@ -13,7 +13,8 @@ export class Door extends DurableObject<Env> {
     ctx.blockConcurrencyWhile(async () => { ctx.storage.sql.exec(`
       CREATE TABLE IF NOT EXISTS people (id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, salt TEXT NOT NULL, hash TEXT NOT NULL, owner INTEGER NOT NULL, created INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS invites (hash TEXT PRIMARY KEY, until INTEGER NOT NULL);
-      CREATE TABLE IF NOT EXISTS tries (who TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NOT NULL);`); });
+      CREATE TABLE IF NOT EXISTS tries (who TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS used (hash TEXT PRIMARY KEY);`); });
   }
   private rows(q: string, ...p: any[]): any[] { return this.ctx.storage.sql.exec(q, ...p).toArray(); }
 
@@ -46,6 +47,24 @@ export class Door extends DurableObject<Env> {
     const hash = await hashPass(String(pass ?? ""), p?.salt ?? "AAAAAAAAAAAAAAAAAAAAAA"); // same work for a name that does not exist
     if (!p || !same(hash, p.hash)) return this.wrong(ip, all.length > 1 ? "That name and passphrase do not match." : "That passphrase is not right.");
     return { ok: true, person: { id: p.id, name: p.name, owner: !!p.owner } };
+  }
+  private async setPass(id: string, pass: string): Promise<string | null> {
+    if (typeof pass !== "string" || pass.length < 10) return "Use a passphrase of at least 10 characters.";
+    const salt = randomId(16), hash = await hashPass(pass, salt); this.rows("UPDATE people SET salt = ?, hash = ? WHERE id = ?", salt, hash, id); return null;
+  }
+  /** Forgotten passphrase. The code is a Worker secret that only somebody with the Cloudflare account can set. It works once. */
+  async reset(ip: string, code: string, pass: string): Promise<Try> {
+    const shut = this.shut(ip); if (shut) return { ok: false, error: shut };
+    const want = this.env.RESET_CODE ?? "", h = await sha256(want), p = this.rows("SELECT * FROM people WHERE owner = 1")[0];
+    if (!p || want.length < 20 || !same(want, String(code ?? "")) || this.rows("SELECT 1 FROM used WHERE hash = ?", h).length) return this.wrong(ip, "That link has been used or is not right.");
+    const bad = await this.setPass(p.id, pass); if (bad) return { ok: false, error: bad };
+    this.rows("INSERT OR IGNORE INTO used VALUES (?)", h); return { ok: true, person: { id: p.id, name: p.name, owner: true } };
+  }
+  async change(ip: string, id: string, old: string, pass: string): Promise<string | null> {
+    const shut = this.shut(ip); if (shut) return shut;
+    const p = this.rows("SELECT * FROM people WHERE id = ?", id)[0]; if (!p) return "Please sign in.";
+    if (!same(await hashPass(String(old ?? ""), p.salt), p.hash)) { this.wrong(ip, ""); return "Your current passphrase is not right."; }
+    return this.setPass(id, pass);
   }
   async invite(by: string): Promise<string | null> {
     if (!this.rows("SELECT 1 FROM people WHERE id = ? AND owner = 1", by).length) return null;

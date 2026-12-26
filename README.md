@@ -29,7 +29,7 @@ You need [Node.js 22 or newer](https://nodejs.org) and a free Cloudflare account
 npx -y https://github.com/VedSoni-dev/lampkeeper/archive/main.tar.gz
 ```
 
-It opens Cloudflare for you to sign in, installs Lampkeeper in your account, and opens a private link that makes it yours. Run it again later to update. Your data stays.
+It opens Cloudflare for you to sign in, installs Lampkeeper in your account, and opens a private link that makes it yours. Run it again later to update. Your data stays. Forgot your passphrase? Run it with `passphrase` at the end.
 
 From a copy of this repository, use `npm install` and `npm run setup`. Options: `--name my-lamp`, `--no-open`, `--dry-run`.
 
@@ -77,7 +77,7 @@ Claude plans cannot be used: [Anthropic does not allow it](https://code.claude.c
 
 | | |
 |---|---|
-| 64 automated tests in Cloudflare's own runtime | Schedules and daylight saving, waking, approvals, isolation, limits, pause, quiet hours, provider choice, tricks in web pages |
+| 65 automated tests in Cloudflare's own runtime | Schedules and daylight saving, waking, approvals, isolation, limits, pause, quiet hours, provider choice, tricks in web pages |
 | By hand, with real models | Waking by itself, a round, a timed reminder, a background report, an approved request, web search, a calendar, an MCP app, publik, Workers AI |
 | Windows | Only in GitHub Actions: install, all tests, and a dry run of the setup command. Nobody has used it on a Windows PC yet |
 | Not tested with a real account | ChatGPT plan, OpenAI, Gemini and OpenRouter keys, notifications on a phone, the Linux computer. The Claude and OpenAI Responses formats were checked against a compatible server |

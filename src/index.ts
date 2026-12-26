@@ -54,6 +54,7 @@ export default {
       if (b.action === "claim") return enter(await door.claim(ip, b.code, b.name, b.pass), b.timezone);
       if (b.action === "login") return enter(await door.login(ip, b.name, b.pass), b.timezone);
       if (b.action === "join") return enter(await door.join(ip, b.token, b.name, b.pass), b.timezone);
+      if (b.action === "reset") { const r = await door.reset(ip, b.code, b.pass); if (r.ok) await env.KEEPER.getByName(r.person.id).signOutAll(); return enter(r, b.timezone); }
       if (b.action === "leave") return json({ ok: true }, 200, { "set-cookie": cookie(u, "", 0) });
       return json({ error: "Unknown action." }, 404);
     }
@@ -68,6 +69,10 @@ export default {
       return keeper.fetch(new Request(req, { headers: h }));
     }
     if (path === "/api/state" && req.method === "GET") { const r = await keeper.api(who.epoch, "state", {}); return json(r.body, r.status); }
+    if (path === "/api/passphrase" && req.method === "POST") {
+      if (await keeper.epoch() !== who.epoch) return json({ error: "Please sign in." }, 401);
+      const b = await body(req).catch(() => null), bad = await door.change(ip, who.person, b?.old, b?.pass); return bad ? json({ error: bad }, 400) : json({ ok: true });
+    }
     if (path === "/api/people" && req.method === "POST") {
       if (await keeper.epoch() !== who.epoch) return json({ error: "Please sign in." }, 401);
       const b = await body(req).catch(() => null);
